@@ -1,0 +1,14 @@
+# ROS 2 build artifacts (never commit these — rebuilt with colcon build)
+build/
+install/
+log/
+
+# Python & editor junk
+__pycache__/
+*.pyc
+*.pyo
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

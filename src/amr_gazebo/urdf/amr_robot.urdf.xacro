@@ -1,0 +1,269 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="amr_robot">
+
+  <!-- ===================================================================== -->
+  <!-- 1. ROBOT PARAMETERS (Edit these once mechanical dimensions are final) -->
+  <!--    Chassis: 100 mm long x 200 mm wide rear rectangle + 30deg triangle -->
+  <!--    Wheel axle (x=0) is 30 mm behind rect CoG & 80 mm behind total CoG -->
+  <!--    Constraint: total width <= 0.30 m (track lane width = 0.40 m)      -->
+  <!-- ===================================================================== -->
+  <xacro:property name="chassis_rect_len" value="0.100"/>    <!-- 100 mm rear rectangle length (X) -->
+  <xacro:property name="chassis_width"    value="0.200"/>    <!-- 200 mm rear rectangle width (Y) -->
+  <xacro:property name="chassis_tri_len"  value="0.1732"/>   <!-- 200 mm base @ 30 deg half-angle -->
+  <xacro:property name="chassis_length"   value="${chassis_rect_len + chassis_tri_len}"/>
+  <xacro:property name="chassis_height"   value="0.060"/>    <!-- 60 mm chassis height -->
+  <xacro:property name="chassis_mass"     value="2.0"/>      <!-- 2.0 kg -->
+  <xacro:property name="chassis_z_base"   value="0.010"/>    <!-- bottom of chassis 10 mm above axle -->
+  <xacro:property name="chassis_cog_x"    value="0.0800"/>   <!-- whole-body CoG ahead of wheel axle -->
+
+  <!-- Rear Differential Drive Wheels (axle at x = 0 = 3 cm behind rect CoG) -->
+  <xacro:property name="wheel_radius"     value="0.0325"/>   <!-- 65 mm diameter -->
+  <xacro:property name="wheel_width"      value="0.025"/>    <!-- 25 mm wide -->
+  <xacro:property name="wheel_mass"       value="0.15"/>     <!-- 150 g each -->
+  <xacro:property name="wheel_separation" value="0.235"/>    <!-- 235 mm track (total width = 260 mm <= 300 mm) -->
+  <xacro:property name="wheel_x_offset"   value="0.0"/>      <!-- base_link sits on wheel axle -->
+
+  <!-- Front Caster / Omni Wheel (under the triangular nose) -->
+  <xacro:property name="caster_radius"    value="0.018"/>    <!-- 36 mm diameter -->
+  <xacro:property name="caster_mass"      value="0.06"/>
+  <xacro:property name="caster_x_offset"  value="0.200"/>    <!-- inside the front triangle -->
+
+  <!-- Sensor Mount Positions (relative to base_link at rear wheel axle) -->
+  <xacro:property name="chassis_top"      value="${chassis_z_base + chassis_height}"/>
+  <xacro:property name="camera_x"         value="0.100"/>    <!-- front of rear rectangle -->
+  <xacro:property name="camera_z"         value="0.200"/>    <!-- ~23.25 cm above ground -->
+  <xacro:property name="camera_pitch"     value="0.55"/>     <!-- ~31.5 deg downward tilt -->
+  <xacro:property name="imu_x"            value="0.030"/>    <!-- at rectangle CoG -->
+  <xacro:property name="imu_z"            value="${chassis_top + 0.005}"/>
+  <xacro:property name="tof_x"            value="0.258"/>    <!-- at front tip of triangle -->
+  <xacro:property name="tof_z"            value="${chassis_z_base + chassis_height/2.0}"/>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MATERIALS (RViz colors)                                            -->
+  <!-- ===================================================================== -->
+  <material name="blue">
+    <color rgba="0.15 0.35 0.75 1.0"/>
+  </material>
+  <material name="dark_grey">
+    <color rgba="0.15 0.15 0.15 1.0"/>
+  </material>
+  <material name="silver">
+    <color rgba="0.75 0.75 0.75 1.0"/>
+  </material>
+  <material name="red">
+    <color rgba="0.80 0.15 0.15 1.0"/>
+  </material>
+  <material name="green">
+    <color rgba="0.15 0.70 0.25 1.0"/>
+  </material>
+
+  <!-- ===================================================================== -->
+  <!-- 3. INERTIA MACROS                                                     -->
+  <!-- ===================================================================== -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(y*y+z*z)/12.0}" ixy="0" ixz="0"
+               iyy="${m*(x*x+z*z)/12.0}" iyz="0"
+               izz="${m*(x*x+y*y)/12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="sphere_inertia" params="m r">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${2*m*r*r/5.0}" ixy="0" ixz="0"
+               iyy="${2*m*r*r/5.0}" iyz="0"
+               izz="${2*m*r*r/5.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ===================================================================== -->
+  <!-- 4. BASE FOOTPRINT & PENTAGON CHASSIS (100x100 mm + 30 deg Triangle)   -->
+  <!-- ===================================================================== -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${chassis_z_base}" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://amr_gazebo/meshes/chassis.stl"/>
+      </geometry>
+      <material name="blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${chassis_z_base}" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://amr_gazebo/meshes/chassis.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="${chassis_cog_x} 0 ${chassis_z_base + chassis_height/2.0}" rpy="0 0 0"/>
+      <mass value="${chassis_mass}"/>
+      <inertia ixx="${chassis_mass*(chassis_width*chassis_width+chassis_height*chassis_height)/12.0}" ixy="0" ixz="0"
+               iyy="${chassis_mass*(chassis_length*chassis_length+chassis_height*chassis_height)/12.0}" iyz="0"
+               izz="${chassis_mass*(chassis_length*chassis_length+chassis_width*chassis_width)/12.0}"/>
+    </inertial>
+  </link>
+
+  <!-- ===================================================================== -->
+  <!-- 5. REAR DRIVE WHEELS (Macro for Left & Right)                         -->
+  <!-- ===================================================================== -->
+  <xacro:macro name="drive_wheel" params="prefix y_reflect">
+    <link name="${prefix}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <mass value="${wheel_mass}"/>
+        <inertia ixx="${wheel_mass*(3*wheel_radius*wheel_radius+wheel_width*wheel_width)/12.0}" ixy="0" ixz="0"
+                 iyy="${wheel_mass*(3*wheel_radius*wheel_radius+wheel_width*wheel_width)/12.0}" iyz="0"
+                 izz="${wheel_mass*wheel_radius*wheel_radius/2.0}"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${prefix}_wheel_link"/>
+      <origin xyz="${wheel_x_offset} ${y_reflect * wheel_separation / 2.0} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:drive_wheel prefix="left"  y_reflect="1"/>
+  <xacro:drive_wheel prefix="right" y_reflect="-1"/>
+
+  <!-- ===================================================================== -->
+  <!-- 6. FRONT CASTER / OMNI WHEEL (Low-friction support wheel)             -->
+  <!-- ===================================================================== -->
+  <link name="caster_wheel_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+      <material name="silver"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+    </collision>
+    <xacro:sphere_inertia m="${caster_mass}" r="${caster_radius}"/>
+  </link>
+
+  <joint name="caster_wheel_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_wheel_link"/>
+    <origin xyz="${caster_x_offset} 0 ${caster_radius - wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================================================================== -->
+  <!-- 7. SENSOR MOUNTS (ESP32-CAM OV2640, IMU, TOF400F VL53L1X)             -->
+  <!-- ===================================================================== -->
+
+  <!-- Camera Mast (visual only): from chassis top up to the camera -->
+  <xacro:property name="mast_height" value="${camera_z - chassis_top}"/>
+
+  <link name="camera_mast_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.01 0.01 ${mast_height}"/>
+      </geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <xacro:box_inertia m="0.02" x="0.01" y="0.01" z="${mast_height}"/>
+  </link>
+
+  <joint name="camera_mast_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_mast_link"/>
+    <origin xyz="${camera_x} 0 ${chassis_top + mast_height/2.0}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Camera Link (ESP32-CAM, tilted downward to view black lane tape) -->
+  <link name="camera_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.025 0.045 0.025"/>
+      </geometry>
+      <material name="red"/>
+    </visual>
+    <xacro:box_inertia m="0.05" x="0.025" y="0.045" z="0.025"/>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="${camera_x} 0 ${camera_z}" rpy="0 ${camera_pitch} 0"/>
+  </joint>
+
+  <!-- Standard ROS Optical Frame for OpenCV / cv_bridge -->
+  <link name="camera_optical_link"/>
+
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_link"/>
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- IMU Link (centered directly above rear wheel axle) -->
+  <link name="imu_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.025 0.025 0.01"/>
+      </geometry>
+      <material name="green"/>
+    </visual>
+    <xacro:box_inertia m="0.02" x="0.025" y="0.025" z="0.01"/>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="${imu_x} 0 ${imu_z}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Front Time-of-Flight Sensor Link (TOF400F / VL53L1X at nose tip) -->
+  <link name="tof_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.012 0.022 0.018"/>
+      </geometry>
+      <material name="silver"/>
+    </visual>
+    <xacro:box_inertia m="0.015" x="0.012" y="0.022" z="0.018"/>
+  </link>
+
+  <joint name="tof_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="tof_link"/>
+    <origin xyz="${tof_x} 0 ${tof_z}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Include Gazebo physics, drive, and sensor plugins -->
+  <xacro:include filename="$(find amr_gazebo)/urdf/amr_gazebo.xacro"/>
+
+</robot>

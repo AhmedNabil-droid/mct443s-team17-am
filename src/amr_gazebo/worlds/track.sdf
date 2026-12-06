@@ -1,0 +1,167 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="amr_track_world">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre</render_engine>
+    </plugin>
+    <!-- NEW FEATURE 1: IMU plugin (needed so the robot's IMU sensor publishes data) -->
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>5 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.85 0.85 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ================= TASK 1: single lane (40 cm x 10 m) ================= -->
+    <model name="task1_lane">
+      <static>true</static>
+      <link name="tape_lines">
+
+        <visual name="left_line">
+          <pose>5.0 1.70 0.001 0 0 0</pose>
+          <geometry><box><size>10.0 0.02 0.002</size></box></geometry>
+          <material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.02 0.02 0.02 1</diffuse></material>
+        </visual>
+
+        <visual name="right_line">
+          <pose>5.0 1.30 0.001 0 0 0</pose>
+          <geometry><box><size>10.0 0.02 0.002</size></box></geometry>
+          <material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.02 0.02 0.02 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+
+    <!-- ================= TASK 2: two lanes (40 cm each, 10 m) ================= -->
+    <model name="task2_lanes">
+      <static>true</static>
+      <link name="tape_lines">
+
+        <visual name="outer_left">
+          <pose>5.0 -1.10 0.001 0 0 0</pose>
+          <geometry><box><size>10.0 0.02 0.002</size></box></geometry>
+          <material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.02 0.02 0.02 1</diffuse></material>
+        </visual>
+
+        <visual name="center_divider">
+          <pose>5.0 -1.50 0.001 0 0 0</pose>
+          <geometry><box><size>10.0 0.02 0.002</size></box></geometry>
+          <material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.02 0.02 0.02 1</diffuse></material>
+        </visual>
+
+        <visual name="outer_right">
+          <pose>5.0 -1.90 0.001 0 0 0</pose>
+          <geometry><box><size>10.0 0.02 0.002</size></box></geometry>
+          <material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.02 0.02 0.02 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+
+    <model name="obstacle_1">
+      <static>true</static>
+      <pose>4.0 -1.70 0.125 0 0 0</pose>
+      <link name="box_link">
+        <collision name="collision"><geometry><box><size>0.25 0.25 0.25</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.25 0.25 0.25</size></box></geometry>
+          <material><ambient>0.6 0.4 0.2 1</ambient><diffuse>0.6 0.4 0.2 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+
+    <model name="obstacle_2">
+      <static>true</static>
+      <pose>8.0 -1.30 0.125 0 0 0</pose>
+      <link name="box_link">
+        <collision name="collision"><geometry><box><size>0.25 0.25 0.25</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.25 0.25 0.25</size></box></geometry>
+          <material><ambient>0.6 0.4 0.2 1</ambient><diffuse>0.6 0.4 0.2 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+
+    <!-- ================= NEW FEATURE 2: START (green, x=0) and FINISH (orange, x=10) lines =================
+         - Visual only (no collision), so the wheels drive over them freely.
+         - Each strip is 5 cm long (x) and 38 cm wide (y): it fits BETWEEN the black tapes,
+           so it never covers the tape.
+         - Bright colors (not black) so the lane-detection camera does not mistake them for tape. -->
+    <model name="start_finish_markers">
+      <static>true</static>
+      <link name="marker_link">
+
+        <!-- START line: Task 1 lane (center y = 1.50) -->
+        <visual name="start_task1">
+          <pose>0.0 1.50 0.0015 0 0 0</pose>
+          <geometry><box><size>0.05 0.38 0.002</size></box></geometry>
+          <material><ambient>0.0 0.8 0.0 1</ambient><diffuse>0.0 0.8 0.0 1</diffuse></material>
+        </visual>
+
+        <!-- START line: Task 2 left lane (center y = -1.30) -->
+        <visual name="start_task2_left">
+          <pose>0.0 -1.30 0.0015 0 0 0</pose>
+          <geometry><box><size>0.05 0.38 0.002</size></box></geometry>
+          <material><ambient>0.0 0.8 0.0 1</ambient><diffuse>0.0 0.8 0.0 1</diffuse></material>
+        </visual>
+
+        <!-- START line: Task 2 right lane (center y = -1.70) -->
+        <visual name="start_task2_right">
+          <pose>0.0 -1.70 0.0015 0 0 0</pose>
+          <geometry><box><size>0.05 0.38 0.002</size></box></geometry>
+          <material><ambient>0.0 0.8 0.0 1</ambient><diffuse>0.0 0.8 0.0 1</diffuse></material>
+        </visual>
+
+        <!-- FINISH line: Task 1 lane -->
+        <visual name="finish_task1">
+          <pose>10.0 1.50 0.0015 0 0 0</pose>
+          <geometry><box><size>0.05 0.38 0.002</size></box></geometry>
+          <material><ambient>1.0 0.5 0.0 1</ambient><diffuse>1.0 0.5 0.0 1</diffuse></material>
+        </visual>
+
+        <!-- FINISH line: Task 2 left lane -->
+        <visual name="finish_task2_left">
+          <pose>10.0 -1.30 0.0015 0 0 0</pose>
+          <geometry><box><size>0.05 0.38 0.002</size></box></geometry>
+          <material><ambient>1.0 0.5 0.0 1</ambient><diffuse>1.0 0.5 0.0 1</diffuse></material>
+        </visual>
+
+        <!-- FINISH line: Task 2 right lane -->
+        <visual name="finish_task2_right">
+          <pose>10.0 -1.70 0.0015 0 0 0</pose>
+          <geometry><box><size>0.05 0.38 0.002</size></box></geometry>
+          <material><ambient>1.0 0.5 0.0 1</ambient><diffuse>1.0 0.5 0.0 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
