@@ -2,11 +2,14 @@
 
 ROS 2 Jazzy + Gazebo Harmonic workspace for the **MCT443s: Design of Autonomous Systems** project.
 
-## Robot Platform Summary
-- **Drive Type:** 3-Wheel Differential Drive (2 rear DC motors + 1 front caster/omni wheel)
-- **Max Width Constraint:** `<= 30 cm` (track lane width = `40 cm`)
+## Robot Platform Summary (Final CAD Dimensions)
+- **Drive Type:** 3-Wheel Differential Drive (2 rear DC motors + 1 front ball transfer wheel)
+- **Chassis Dimensions:** Rear width `170 mm` × straight sides `150 mm` + tapered front (`100 mm` @ `30°` -> `70 mm` flat nose), total length `236.6 mm`, height `55 mm`, ground clearance `55.75 mm` (`14.5 mm` above axle)
+- **Rear Wheels:** Diameter `82.5 mm` (`r = 41.25 mm`), track width `222 mm` -> **total robot width `254 mm` (`<= 300 mm`)**
+- **Front Ball Wheel:** `50 mm` behind the `70 mm` front flat face
+- **Center of Gravity (CAD):** `87.119 mm` from rear face, `85.003 mm` from side (centered)
 - **Hardware Architecture:** ESP32 (`micro-ROS` Jazzy over Wi-Fi) + ESP32-CAM (OV2640) + External Laptop (Ubuntu 24.04 + ROS 2 Jazzy)
-- **Sensors:** ESP32-CAM OV2640 (lane detection — no IR sensors), IMU, Wheel Encoders, TOF400F VL53L1X (obstacle detection)
+- **Sensors:** ESP32-CAM OV2640 (lane detection — no IR sensors), IMU, Wheel Encoders, TOF400F VL53L1X (mounted on `70 mm` front face)
 
 ## Workspace Packages
 | Package | Responsibility |

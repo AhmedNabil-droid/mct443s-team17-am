@@ -2,53 +2,58 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="amr_robot">
 
   <!-- ===================================================================== -->
-  <!-- 1. ROBOT PARAMETERS (Edit these once mechanical dimensions are final) -->
-  <!--    Chassis: 100 mm long x 200 mm wide rear rectangle + 30deg triangle -->
-  <!--    Wheel axle (x=0) is 30 mm behind rect CoG & 80 mm behind total CoG -->
-  <!--    Constraint: total width <= 0.30 m (track lane width = 0.40 m)      -->
+  <!-- 1. ROBOT PARAMETERS (Exact Autodesk Inventor CAD Assembly Dimensions) -->
+  <!--    Chassis: 170 mm rear width x 150 mm sides + 100 mm @ 30 deg taper  -->
+  <!--             -> 70 mm flat front face, total length = 236.60 mm        -->
+  <!--    Chassis height = 55 mm; bottom is 14.5 mm above rear wheel axle    -->
+  <!--    CAD CoG = 87.119 mm from back face, 85.003 mm from side (centered) -->
+  <!--    Rear wheels: dia 82.5 mm (r = 41.25 mm), axle 40 mm from back      -->
+  <!--    Front ball wheel: 50 mm behind front flat face                     -->
   <!-- ===================================================================== -->
-  <xacro:property name="chassis_rect_len" value="0.100"/>    <!-- 100 mm rear rectangle length (X) -->
-  <xacro:property name="chassis_width"    value="0.200"/>    <!-- 200 mm rear rectangle width (Y) -->
-  <xacro:property name="chassis_tri_len"  value="0.1732"/>   <!-- 200 mm base @ 30 deg half-angle -->
-  <xacro:property name="chassis_length"   value="${chassis_rect_len + chassis_tri_len}"/>
-  <xacro:property name="chassis_height"   value="0.060"/>    <!-- 60 mm chassis height -->
-  <xacro:property name="chassis_mass"     value="2.0"/>      <!-- 2.0 kg -->
-  <xacro:property name="chassis_z_base"   value="0.010"/>    <!-- bottom of chassis 10 mm above axle -->
-  <xacro:property name="chassis_cog_x"    value="0.0800"/>   <!-- whole-body CoG ahead of wheel axle -->
+  <xacro:property name="chassis_width"     value="0.170"/>    <!-- 170 mm rear width -->
+  <xacro:property name="chassis_side_len"  value="0.150"/>    <!-- 150 mm straight side -->
+  <xacro:property name="chassis_nose_len"  value="0.0866"/>   <!-- 100 mm * cos(30 deg) -->
+  <xacro:property name="chassis_length"    value="${chassis_side_len + chassis_nose_len}"/> <!-- 236.6 mm -->
+  <xacro:property name="chassis_height"    value="0.055"/>    <!-- 55 mm body height -->
+  <xacro:property name="chassis_mass"      value="2.0"/>      <!-- 2.0 kg estimated total -->
+  <xacro:property name="axle_from_back"    value="0.040"/>    <!-- axle 40 mm ahead of back face -->
+  <xacro:property name="chassis_z_base"    value="0.0145"/>   <!-- bottom of chassis 14.5 mm above axle -->
+  <xacro:property name="chassis_cog_x"     value="${0.087119 - axle_from_back}"/> <!-- +47.12 mm ahead of axle -->
 
-  <!-- Rear Differential Drive Wheels (axle at x = 0 = 3 cm behind rect CoG) -->
-  <xacro:property name="wheel_radius"     value="0.0325"/>   <!-- 65 mm diameter -->
-  <xacro:property name="wheel_width"      value="0.025"/>    <!-- 25 mm wide -->
-  <xacro:property name="wheel_mass"       value="0.15"/>     <!-- 150 g each -->
-  <xacro:property name="wheel_separation" value="0.235"/>    <!-- 235 mm track (total width = 260 mm <= 300 mm) -->
-  <xacro:property name="wheel_x_offset"   value="0.0"/>      <!-- base_link sits on wheel axle -->
+  <!-- Rear Differential Drive Wheels (Diameter = 82.5 mm, axle at x = 0) -->
+  <xacro:property name="wheel_radius"      value="0.04125"/>  <!-- 82.5 mm diameter / 2 -->
+  <xacro:property name="wheel_width"       value="0.032"/>    <!-- 32 mm tire width -->
+  <xacro:property name="wheel_mass"        value="0.18"/>     <!-- 180 g each -->
+  <xacro:property name="wheel_separation"  value="0.222"/>    <!-- 222 mm track (total width = 254 mm <= 300 mm) -->
+  <xacro:property name="wheel_x_offset"    value="0.0"/>      <!-- base_link sits on wheel axle -->
 
-  <!-- Front Caster / Omni Wheel (under the triangular nose) -->
-  <xacro:property name="caster_radius"    value="0.018"/>    <!-- 36 mm diameter -->
-  <xacro:property name="caster_mass"      value="0.06"/>
-  <xacro:property name="caster_x_offset"  value="0.200"/>    <!-- inside the front triangle -->
+  <!-- Front Ball Transfer Wheel (50 mm behind front flat face) -->
+  <xacro:property name="x_front_face"      value="${chassis_length - axle_from_back}"/> <!-- +196.6 mm -->
+  <xacro:property name="caster_radius"     value="0.016"/>    <!-- 32 mm ball transfer contact sphere -->
+  <xacro:property name="caster_mass"       value="0.08"/>
+  <xacro:property name="caster_x_offset"   value="${x_front_face - 0.050}"/> <!-- +146.6 mm -->
 
   <!-- Sensor Mount Positions (relative to base_link at rear wheel axle) -->
-  <xacro:property name="chassis_top"      value="${chassis_z_base + chassis_height}"/>
-  <xacro:property name="camera_x"         value="0.100"/>    <!-- front of rear rectangle -->
-  <xacro:property name="camera_z"         value="0.200"/>    <!-- ~23.25 cm above ground -->
-  <xacro:property name="camera_pitch"     value="0.55"/>     <!-- ~31.5 deg downward tilt -->
-  <xacro:property name="imu_x"            value="0.030"/>    <!-- at rectangle CoG -->
-  <xacro:property name="imu_z"            value="${chassis_top + 0.005}"/>
-  <xacro:property name="tof_x"            value="0.258"/>    <!-- at front tip of triangle -->
-  <xacro:property name="tof_z"            value="${chassis_z_base + chassis_height/2.0}"/>
+  <xacro:property name="chassis_top"       value="${chassis_z_base + chassis_height}"/> <!-- +69.5 mm (110.75 mm above ground) -->
+  <xacro:property name="camera_x"          value="0.110"/>    <!-- front-center on top of chassis -->
+  <xacro:property name="camera_z"          value="0.190"/>    <!-- ~23.1 cm above ground -->
+  <xacro:property name="camera_pitch"      value="0.55"/>     <!-- ~31.5 deg downward tilt -->
+  <xacro:property name="imu_x"             value="${chassis_cog_x}"/> <!-- directly at CAD CoG -->
+  <xacro:property name="imu_z"             value="${chassis_top + 0.005}"/>
+  <xacro:property name="tof_x"             value="${x_front_face + 0.008}"/> <!-- on 70 mm flat front face -->
+  <xacro:property name="tof_z"             value="${chassis_z_base + chassis_height/2.0}"/> <!-- center of 55 mm front face -->
 
   <!-- ===================================================================== -->
-  <!-- 2. MATERIALS (RViz colors)                                            -->
+  <!-- 2. MATERIALS (RViz colors matching CAD look)                          -->
   <!-- ===================================================================== -->
-  <material name="blue">
-    <color rgba="0.15 0.35 0.75 1.0"/>
+  <material name="wood_chassis">
+    <color rgba="0.72 0.45 0.28 1.0"/>
   </material>
   <material name="dark_grey">
-    <color rgba="0.15 0.15 0.15 1.0"/>
+    <color rgba="0.18 0.18 0.18 1.0"/>
   </material>
-  <material name="silver">
-    <color rgba="0.75 0.75 0.75 1.0"/>
+  <material name="white">
+    <color rgba="0.92 0.92 0.92 1.0"/>
   </material>
   <material name="red">
     <color rgba="0.80 0.15 0.15 1.0"/>
@@ -79,7 +84,7 @@
   </xacro:macro>
 
   <!-- ===================================================================== -->
-  <!-- 4. BASE FOOTPRINT & PENTAGON CHASSIS (100x100 mm + 30 deg Triangle)   -->
+  <!-- 4. BASE FOOTPRINT & CHASSIS (Exact Inventor CAD STL)                  -->
   <!-- ===================================================================== -->
   <link name="base_footprint"/>
 
@@ -95,7 +100,7 @@
       <geometry>
         <mesh filename="package://amr_gazebo/meshes/chassis.stl"/>
       </geometry>
-      <material name="blue"/>
+      <material name="wood_chassis"/>
     </visual>
     <collision>
       <origin xyz="0 0 ${chassis_z_base}" rpy="0 0 0"/>
@@ -113,7 +118,7 @@
   </link>
 
   <!-- ===================================================================== -->
-  <!-- 5. REAR DRIVE WHEELS (Macro for Left & Right)                         -->
+  <!-- 5. REAR DRIVE WHEELS (Dia 82.5 mm, Macro for Left & Right)            -->
   <!-- ===================================================================== -->
   <xacro:macro name="drive_wheel" params="prefix y_reflect">
     <link name="${prefix}_wheel_link">
@@ -151,15 +156,26 @@
   <xacro:drive_wheel prefix="right" y_reflect="-1"/>
 
   <!-- ===================================================================== -->
-  <!-- 6. FRONT CASTER / OMNI WHEEL (Low-friction support wheel)             -->
+  <!-- 6. FRONT BALL TRANSFER WHEEL + MOUNT SPACER (50 mm from front face)   -->
   <!-- ===================================================================== -->
+  <xacro:property name="caster_housing_h" value="${(wheel_radius + chassis_z_base) - caster_radius}"/>
+
   <link name="caster_wheel_link">
-    <visual>
+    <!-- Visual housing/spacer connecting ball wheel up to Car_Base bottom -->
+    <visual name="ball_housing">
+      <origin xyz="0 0 ${caster_housing_h / 2.0}" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.020" length="${caster_housing_h}"/>
+      </geometry>
+      <material name="white"/>
+    </visual>
+    <!-- Low-friction ball contacting ground at z = 0 -->
+    <visual name="ball">
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
         <sphere radius="${caster_radius}"/>
       </geometry>
-      <material name="silver"/>
+      <material name="white"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -187,11 +203,11 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <box size="0.01 0.01 ${mast_height}"/>
+        <box size="0.012 0.012 ${mast_height}"/>
       </geometry>
       <material name="dark_grey"/>
     </visual>
-    <xacro:box_inertia m="0.02" x="0.01" y="0.01" z="${mast_height}"/>
+    <xacro:box_inertia m="0.02" x="0.012" y="0.012" z="${mast_height}"/>
   </link>
 
   <joint name="camera_mast_joint" type="fixed">
@@ -227,7 +243,7 @@
     <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
   </joint>
 
-  <!-- IMU Link (centered directly above rear wheel axle) -->
+  <!-- IMU Link (centered on top of chassis at CAD CoG) -->
   <link name="imu_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -245,16 +261,16 @@
     <origin xyz="${imu_x} 0 ${imu_z}" rpy="0 0 0"/>
   </joint>
 
-  <!-- Front Time-of-Flight Sensor Link (TOF400F / VL53L1X at nose tip) -->
+  <!-- Front Time-of-Flight Sensor Link (TOF400F / VL53L1X on 70 mm flat front face) -->
   <link name="tof_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <box size="0.012 0.022 0.018"/>
+        <box size="0.016 0.032 0.022"/>
       </geometry>
-      <material name="silver"/>
+      <material name="white"/>
     </visual>
-    <xacro:box_inertia m="0.015" x="0.012" y="0.022" z="0.018"/>
+    <xacro:box_inertia m="0.015" x="0.016" y="0.032" z="0.022"/>
   </link>
 
   <joint name="tof_joint" type="fixed">
