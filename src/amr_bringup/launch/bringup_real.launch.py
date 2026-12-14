@@ -20,11 +20,13 @@ def generate_launch_description():
     loc_launch = os.path.join(
         get_package_share_directory('amr_localization'), 'launch', 'localization.launch.py')
     enable_motion = LaunchConfiguration('enable_motion')
+    enable_lane_switch = LaunchConfiguration('enable_lane_switch')
 
     robot_description = ParameterValue(Command(['xacro ', xacro_file]), value_type=str)
 
     return LaunchDescription([
         DeclareLaunchArgument('enable_motion', default_value='false'),
+        DeclareLaunchArgument('enable_lane_switch', default_value='true'),
 
         # 1) Static TF tree from the exact same robot URDF
         Node(
@@ -39,13 +41,20 @@ def generate_launch_description():
             ],
         ),
 
-        # 2) EKF Localization (fuses ESP32 /wheel/odom + /imu/data)
+        # 2) EKF Localization + State Estimator
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(loc_launch),
             launch_arguments={'use_sim_time': 'false'}.items(),
         ),
+        Node(
+            package='estimation_control',
+            executable='estimator_node',
+            name='state_estimator_node',
+            namespace='localization',
+            output='screen',
+        ),
 
-        # 3) Perception + Control
+        # 3) Perception + Motion Control
         Node(
             package='amr_perception',
             executable='lane_detector_node',
@@ -60,10 +69,20 @@ def generate_launch_description():
             parameters=[{'obstacle_threshold': 1.2}],
         ),
         Node(
-            package='amr_control',
+            package='estimation_control',
             executable='controller_node',
+            name='motion_controller_node',
             namespace='control',
             output='screen',
-            parameters=[{'enable_motion': enable_motion}],
+            parameters=[{
+                'enable_motion': enable_motion,
+                'enable_lane_switch': enable_lane_switch,
+            }],
+            remappings=[
+                ('/obstacle_detected', '/obstacle/detected'),
+                ('/lane_offset', '/lane_offset'),
+                ('/estimated_state', '/estimated_state'),
+                ('/cmd_vel', '/cmd_vel'),
+            ],
         ),
     ])
