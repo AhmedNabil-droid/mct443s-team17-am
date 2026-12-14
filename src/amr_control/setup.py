@@ -13,7 +13,7 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='nabil',
-    maintainer_email='nabil@todo.todo',
+    maintainer_email='team17@mct443s.edu',
     description='Control nodes for Team 17 AMR',
     license='Apache-2.0',
     entry_points={

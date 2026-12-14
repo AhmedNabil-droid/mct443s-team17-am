@@ -4,7 +4,7 @@
   <name>amr_perception</name>
   <version>0.1.0</version>
   <description>Perception nodes (lane detection from camera + obstacle detection from VL53L1X ToF) for Team 17 AMR.</description>
-  <maintainer email="nabil@todo.todo">nabil</maintainer>
+  <maintainer email="team17@mct443s.edu">nabil</maintainer>
   <license>Apache-2.0</license>
 
   <exec_depend>rclpy</exec_depend>

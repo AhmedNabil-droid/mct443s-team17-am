@@ -10,7 +10,7 @@
   gz_type_name: "gz.msgs.Clock"
   direction: GZ_TO_ROS
 
-# Velocity commands: ROS 2 (teleop / estimation_control) -> Gazebo DiffDrive
+# Velocity commands: ROS 2 (teleop / amr_control) -> Gazebo DiffDrive
 - ros_topic_name: "/cmd_vel"
   gz_topic_name: "/cmd_vel"
   ros_type_name: "geometry_msgs/msg/Twist"

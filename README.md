@@ -18,7 +18,6 @@ ROS 2 Jazzy + Gazebo Harmonic workspace for the **MCT443s: Design of Autonomous 
 | `amr_perception` | OpenCV IPM lane detection (`lane_detector_node` + `/lane/debug_image`) & ToF obstacle detection (`obstacle_detector_node`) |
 | `amr_control` | Stanley + IMU-damped lane keeping & Task 2 S-curve obstacle-avoidance state machine |
 | `amr_bringup` | Unified launch files: `task1.launch.py`, `task2.launch.py`, `bringup_sim.launch.py`, `bringup_real.launch.py` |
-| `estimation_control` | Hardware wheel-tick estimator (`estimator_node`) & standalone control package |
 
 ## Sim-to-Real ROS 2 Topic Contract
 Both Gazebo simulation and real hardware use the same ROS 2 topics (NO Gazebo ground-truth pose is used):

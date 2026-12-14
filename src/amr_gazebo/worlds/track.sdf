@@ -11,7 +11,7 @@
     <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
       <render_engine>ogre</render_engine>
     </plugin>
-    <!-- NEW FEATURE 1: IMU plugin (needed so the robot's IMU sensor publishes data) -->
+    <!-- IMU sensor system -->
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
 
     <light type="directional" name="sun">
@@ -111,7 +111,7 @@
     </model>
 
 
-    <!-- ================= NEW FEATURE 2: START (green, x=0) and FINISH (orange, x=10) lines =================
+    <!-- ================= Start (green, x=0) and Finish (orange, x=10) markers =================
          - Visual only (no collision), so the wheels drive over them freely.
          - Each strip is 5 cm long (x) and 38 cm wide (y): it fits BETWEEN the black tapes,
            so it never covers the tape.

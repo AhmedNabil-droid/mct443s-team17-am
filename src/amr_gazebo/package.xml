@@ -4,7 +4,7 @@
   <name>amr_gazebo</name>
   <version>0.1.0</version>
   <description>Gazebo Harmonic simulation of the MCT443s Team 17 AMR: track world, robot URDF/Xacro, ROS-Gazebo bridge and launch files.</description>
-  <maintainer email="nabil@todo.todo">nabil</maintainer>
+  <maintainer email="team17@mct443s.edu">nabil</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
