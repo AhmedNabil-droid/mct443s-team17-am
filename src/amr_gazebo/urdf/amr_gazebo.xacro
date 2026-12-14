@@ -105,6 +105,7 @@
   <!-- ===================================================================== -->
   <gazebo reference="tof_link">
     <sensor name="tof_sensor" type="gpu_lidar">
+      <pose>0.012 0 0 0 0 0</pose>
       <always_on>true</always_on>
       <visualize>true</visualize>
       <update_rate>25</update_rate>

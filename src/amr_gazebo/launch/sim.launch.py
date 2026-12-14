@@ -15,7 +15,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import AppendEnvironmentVariable, DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import AppendEnvironmentVariable, DeclareLaunchArgument, IncludeLaunchDescription, SetEnvironmentVariable, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration
@@ -39,6 +39,7 @@ def generate_launch_description():
     rviz = LaunchConfiguration('rviz')
     headless = LaunchConfiguration('headless')
     use_ekf = LaunchConfiguration('use_ekf')
+    software_gl = LaunchConfiguration('software_gl')
 
     declare_args = [
         DeclareLaunchArgument('x', default_value='0.0', description='Spawn X [m]'),
@@ -49,6 +50,8 @@ def generate_launch_description():
                               description='true = run Gazebo server only (no GUI)'),
         DeclareLaunchArgument('use_ekf', default_value='false',
                               description='true = let EKF publish odom->base_footprint TF'),
+        DeclareLaunchArgument('software_gl', default_value='false',
+                              description='true = Mesa software GL (for VMware gpu_lidar)'),
     ]
 
     # 1) Gazebo (with GUI) -- '-r' starts the simulation immediately
@@ -145,8 +148,12 @@ def generate_launch_description():
         os.path.dirname(pkg_share),
     )
 
+    set_software_gl = SetEnvironmentVariable(
+        'LIBGL_ALWAYS_SOFTWARE', '1', condition=IfCondition(software_gl))
+
     return LaunchDescription(declare_args + [
         set_gz_resource_path,
+        set_software_gl,
         gazebo_gui,
         gazebo_headless,
         robot_state_publisher,

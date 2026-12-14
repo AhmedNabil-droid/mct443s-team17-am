@@ -15,25 +15,27 @@ ROS 2 Jazzy + Gazebo Harmonic workspace for the **MCT443s: Design of Autonomous 
 |---|---|
 | `amr_gazebo` | Gazebo world (`track.sdf`), robot URDF/Xacro + STL model, `ros_gz_bridge`, RViz config |
 | `amr_localization` | `robot_localization` EKF fusing `/wheel/odom` + `/imu/data` -> `/odometry/filtered` |
-| `amr_perception` | OpenCV lane detection (`lane_detector_node`) & ToF obstacle detection (`obstacle_detector_node`) |
-| `estimation_control` | State Estimator (`estimator_node` / `estimator_node_sim`) + Stanley Motion Controller (`controller_node`) |
+| `amr_perception` | OpenCV IPM lane detection (`lane_detector_node` + `/lane/debug_image`) & ToF obstacle detection (`obstacle_detector_node`) |
+| `amr_control` | Stanley + IMU-damped lane keeping & Task 2 S-curve obstacle-avoidance state machine |
 | `amr_bringup` | Unified launch files: `task1.launch.py`, `task2.launch.py`, `bringup_sim.launch.py`, `bringup_real.launch.py` |
+| `estimation_control` | Hardware wheel-tick estimator (`estimator_node`) & standalone control package |
 
 ## Sim-to-Real ROS 2 Topic Contract
 Both Gazebo simulation and real hardware use the same ROS 2 topics (NO Gazebo ground-truth pose is used):
 
 | Topic | Type | Publisher | Subscriber |
 |---|---|---|---|
-| `/cmd_vel` | `geometry_msgs/msg/Twist` | `estimation_control` / Teleop | Gazebo DiffDrive / ESP32 |
+| `/cmd_vel` | `geometry_msgs/msg/Twist` | `amr_control` / Teleop | Gazebo DiffDrive / ESP32 |
 | `/wheel/odom` | `nav_msgs/msg/Odometry` | Gazebo DiffDrive / ESP32 | `amr_localization` (EKF) |
-| `/imu/data` | `sensor_msgs/msg/Imu` | Gazebo IMU / ESP32 | `amr_localization` (EKF) |
-| `/odometry/filtered` | `nav_msgs/msg/Odometry` | `amr_localization` (EKF) | `estimation_control` |
-| `/estimated_state` | `geometry_msgs/msg/Twist` | `estimation_control` | `estimation_control` (controller) |
+| `/imu/data` | `sensor_msgs/msg/Imu` | Gazebo IMU / ESP32 | `amr_localization` (EKF), `amr_control` |
+| `/odometry/filtered` | `nav_msgs/msg/Odometry` | `amr_localization` (EKF) | `amr_control` |
 | `/camera/image_raw` | `sensor_msgs/msg/Image` | Gazebo Camera / ESP32-CAM | `amr_perception` |
-| `/camera/lane_debug` | `sensor_msgs/msg/Image` | `amr_perception` | RViz / `rqt_image_view` |
-| `/lane_offset` | `std_msgs/msg/Float32` | `amr_perception` | `estimation_control` (controller) |
-| `/tof/range` | `sensor_msgs/msg/Range` | Gazebo Bridge / ESP32 (VL53L1X) | `amr_perception` |
-| `/obstacle/detected` | `std_msgs/msg/Bool` | `amr_perception` | `estimation_control` (controller) |
+| `/camera/camera_info` | `sensor_msgs/msg/CameraInfo` | Gazebo Camera | `amr_perception` |
+| `/lane/debug_image` | `sensor_msgs/msg/Image` | `amr_perception` | RViz (`Lane Debug Camera`) / `rqt_image_view` |
+| `/lane/error` | `geometry_msgs/msg/Vector3` | `amr_perception` | `amr_control` |
+| `/control/target_lane` | `std_msgs/msg/String` | `amr_control` | `amr_perception` |
+| `/tof/range` | `sensor_msgs/msg/Range` | Gazebo Bridge / ESP32 (VL53L1X) | `amr_perception`, `amr_control` |
+| `/obstacle/detected` | `std_msgs/msg/Bool` | `amr_perception` | `amr_control` |
 
 ## Build & Run (Simulation)
 ```bash
@@ -41,18 +43,16 @@ cd ~/autonomous_project
 colcon build --symlink-install
 source install/setup.bash
 
-# Task 1 (Single lane following)
-ros2 launch amr_bringup task1.launch.py
+# Option A: Interactive menu (choose 1 for Task 1, or 2 for Task 2)
+./run_sim.sh
 
-# Task 2 (Two lanes + obstacle avoidance)
+# Option B: Separate launch files
+ros2 launch amr_bringup task1.launch.py
 ros2 launch amr_bringup task2.launch.py
 
-# Enable autonomous controller motion (once Perception OpenCV is ready):
-ros2 launch amr_bringup task1.launch.py enable_motion:=true
-ros2 launch amr_bringup task2.launch.py enable_motion:=true
-
-# Manual keyboard test (second terminal, English keyboard)
-source ~/autonomous_project/install/setup.bash
+# Manual keyboard test (disable autonomous motion first)
+ros2 launch amr_bringup task2.launch.py enable_motion:=false
+# Second terminal (English keyboard):
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
-Optional arguments: `rviz:=false`, `headless:=true`.
+Optional launch arguments: `rviz:=false`, `headless:=true`, `software_gl:=true` (for VMware), `enable_motion:=false`.

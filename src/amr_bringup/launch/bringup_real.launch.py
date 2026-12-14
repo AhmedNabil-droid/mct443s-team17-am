@@ -19,16 +19,15 @@ def generate_launch_description():
         get_package_share_directory('amr_gazebo'), 'urdf', 'amr_robot.urdf.xacro')
     loc_launch = os.path.join(
         get_package_share_directory('amr_localization'), 'launch', 'localization.launch.py')
+    task = LaunchConfiguration('task')
     enable_motion = LaunchConfiguration('enable_motion')
-    enable_lane_switch = LaunchConfiguration('enable_lane_switch')
 
     robot_description = ParameterValue(Command(['xacro ', xacro_file]), value_type=str)
 
     return LaunchDescription([
+        DeclareLaunchArgument('task', default_value='2'),
         DeclareLaunchArgument('enable_motion', default_value='false'),
-        DeclareLaunchArgument('enable_lane_switch', default_value='true'),
 
-        # 1) Static TF tree from the exact same robot URDF
         Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',
@@ -40,49 +39,26 @@ def generate_launch_description():
                 ('joint_states', '/joint_states'),
             ],
         ),
-
-        # 2) EKF Localization + State Estimator
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(loc_launch),
             launch_arguments={'use_sim_time': 'false'}.items(),
         ),
-        Node(
-            package='estimation_control',
-            executable='estimator_node',
-            name='state_estimator_node',
-            namespace='localization',
-            output='screen',
-        ),
-
-        # 3) Perception + Motion Control
-        Node(
-            package='amr_perception',
-            executable='lane_detector_node',
-            namespace='perception',
-            output='screen',
-        ),
+        Node(package='amr_perception', executable='lane_detector_node', namespace='perception', output='screen'),
         Node(
             package='amr_perception',
             executable='obstacle_detector_node',
             namespace='perception',
             output='screen',
-            parameters=[{'obstacle_threshold': 1.2}],
+            parameters=[{'obstacle_threshold': 1.00}],
         ),
         Node(
-            package='estimation_control',
+            package='amr_control',
             executable='controller_node',
-            name='motion_controller_node',
             namespace='control',
             output='screen',
             parameters=[{
-                'enable_motion': enable_motion,
-                'enable_lane_switch': enable_lane_switch,
+                'task': ParameterValue(task, value_type=int),
+                'enable_motion': ParameterValue(enable_motion, value_type=bool),
             }],
-            remappings=[
-                ('/obstacle_detected', '/obstacle/detected'),
-                ('/lane_offset', '/lane_offset'),
-                ('/estimated_state', '/estimated_state'),
-                ('/cmd_vel', '/cmd_vel'),
-            ],
         ),
     ])

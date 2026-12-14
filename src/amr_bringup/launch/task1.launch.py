@@ -3,8 +3,8 @@ Separate launch file for Task 1 (Single Lane Following, 40 cm x 10 m).
 
 Usage:
   ros2 launch amr_bringup task1.launch.py
-  ros2 launch amr_bringup task1.launch.py enable_motion:=true
   ros2 launch amr_bringup task1.launch.py rviz:=false
+  ros2 launch amr_bringup task1.launch.py enable_motion:=false
 """
 import os
 
@@ -22,7 +22,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('headless', default_value='false'),
-        DeclareLaunchArgument('enable_motion', default_value='false'),
+        DeclareLaunchArgument('enable_motion', default_value='true'),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(bringup_sim),
             launch_arguments={

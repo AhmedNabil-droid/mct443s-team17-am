@@ -40,6 +40,16 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Odometry
+      Name: EKF Filtered Odometry
+      Enabled: true
+      Keep: 80
+      Topic:
+        Value: /odometry/filtered
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
     - Class: rviz_default_plugins/Range
       Name: ToF Range
       Enabled: true
@@ -52,10 +62,10 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
     - Class: rviz_default_plugins/Image
-      Name: Lane Camera
+      Name: Lane Debug Camera
       Enabled: true
       Topic:
-        Value: /camera/image_raw
+        Value: /lane/debug_image
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
