@@ -13,6 +13,7 @@
   <exec_depend>amr_localization</exec_depend>
   <exec_depend>amr_perception</exec_depend>
   <exec_depend>amr_control</exec_depend>
+  <exec_depend>estimation_control</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>xacro</exec_depend>
   <exec_depend>launch</exec_depend>

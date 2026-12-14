@@ -1,38 +1,48 @@
 """
-lane_detector_node (Starter template for Perception team)
+lane_detector_node (Starter template for Perception / Camera team)
 
-Subscribes: /camera/image_raw (sensor_msgs/Image)
-Publishes:  /lane/error       (geometry_msgs/Vector3)
-            x = cross-track error e_y [m or normalized -1..1]
-            y = heading error e_psi [rad]
-            z = 1.0 if both/valid lane lines detected, 0.0 otherwise
+Subscribes:
+  /camera/image_raw  (sensor_msgs/Image)
+
+Publishes:
+  /lane_offset       (std_msgs/Float32)   -> lateral error [m] for estimation_control/controller_node
+  /lane/error        (geometry_msgs/Vector3) -> x=e_y [m], y=e_psi [rad], z=valid (1.0/0.0)
+  /camera/lane_debug (sensor_msgs/Image)  -> annotated OpenCV image showing detected lane lines
 """
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from geometry_msgs.msg import Vector3
 from sensor_msgs.msg import Image
+from std_msgs.msg import Float32
 
 
 class LaneDetectorNode(Node):
 
     def __init__(self):
         super().__init__('lane_detector_node')
-        self.pub = self.create_publisher(Vector3, '/lane/error', 10)
+        self.offset_pub = self.create_publisher(Float32, '/lane_offset', 10)
+        self.error_pub = self.create_publisher(Vector3, '/lane/error', 10)
+        self.debug_pub = self.create_publisher(Image, '/camera/lane_debug', 10)
         self.sub = self.create_subscription(
             Image, '/camera/image_raw', self.image_cb, qos_profile_sensor_data)
-        self.get_logger().info('lane_detector_node ready (waiting for OpenCV logic)')
+        self.get_logger().info('lane_detector_node ready (waiting for Perception OpenCV code)')
 
     def image_cb(self, msg: Image):
         # TODO (Perception team):
-        # 1. Convert ROS Image -> OpenCV frame using cv_bridge
-        # 2. Crop ROI (lower half), threshold black lane tape
-        # 3. Compute lane center -> cross-track error (e_y) & heading error (e_psi)
+        # 1. Convert ROS Image -> OpenCV BGR frame using cv_bridge
+        # 2. Crop lower ROI, detect left & right black lane tape borders
+        # 3. Compute lateral offset e_y [m] and heading error e_psi [rad]
+        # 4. Draw detected lane lines + center on frame and publish to /camera/lane_debug
+        offset = Float32()
+        offset.data = 0.0
+        self.offset_pub.publish(offset)
+
         err = Vector3()
-        err.x = 0.0   # e_y
-        err.y = 0.0   # e_psi
-        err.z = 0.0   # 1.0 once implemented and valid
-        self.pub.publish(err)
+        err.x = 0.0   # e_y [m]
+        err.y = 0.0   # e_psi [rad]
+        err.z = 0.0   # 1.0 once valid lane is detected
+        self.error_pub.publish(err)
 
 
 def main(args=None):

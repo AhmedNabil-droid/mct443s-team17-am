@@ -10,6 +10,8 @@ class MotionControllerNode(Node):
 
         self.declare_parameter('enable_lane_switch', True)
         self.enable_lane_switch = self.get_parameter('enable_lane_switch').value
+        self.declare_parameter('enable_motion', True)
+        self.enable_motion = self.get_parameter('enable_motion').value
 
         self.current_speed = 0.0
         self.current_heading = 0.0
@@ -57,6 +59,8 @@ class MotionControllerNode(Node):
         self.last_obstacle_state = msg.data
 
     def control_loop(self):
+        if not self.enable_motion:
+            return
         lateral_error = self.target_offset - self.lane_offset
         v_safe = max(self.current_speed, 0.1)
         stanley_term = math.atan2(self.k_stanley * lateral_error, v_safe)

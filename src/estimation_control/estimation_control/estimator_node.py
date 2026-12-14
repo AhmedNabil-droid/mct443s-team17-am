@@ -8,7 +8,7 @@ class StateEstimatorNode(Node):
     def __init__(self):
         super().__init__('state_estimator_node')
 
-        self.wheel_radius = 0.043
+        self.wheel_radius = 0.040
         self.ppr = 374
         self.last_ticks = 0
         self.last_time = self.get_clock().now()
