@@ -44,6 +44,7 @@ class ControllerNode(Node):
         self.declare_parameter('task', 2)  # 1 = Lane Following, 2 = Obstacle Avoidance
         self.declare_parameter('target_speed', 0.55)
         self.declare_parameter('switch_speed', 0.38)
+        self.declare_parameter('ramp_time_sec', 0.8)
         self.declare_parameter('track_length', 10.20)
         self.declare_parameter('lane_width', 0.40)
 
@@ -63,6 +64,7 @@ class ControllerNode(Node):
         self.task = int(self.get_parameter('task').value)
         self.target_speed = float(self.get_parameter('target_speed').value)
         self.switch_speed = float(self.get_parameter('switch_speed').value)
+        self.ramp_time_sec = max(0.0, float(self.get_parameter('ramp_time_sec').value))
         self.track_length = float(self.get_parameter('track_length').value)
         self.lane_width = float(self.get_parameter('lane_width').value)
 
@@ -206,7 +208,10 @@ class ControllerNode(Node):
 
         # ---------------- Task 1: Single-Lane Following ----------------
         if self.task == 1:
-            v_cmd, omega_cmd = self._lane_follow_cmd(self.target_speed)
+            elapsed_run = (now_ns - self.start_time_ns) / 1e9
+            ramp = min(1.0, elapsed_run / self.ramp_time_sec) if self.ramp_time_sec > 0.0 else 1.0
+            v_des = max(0.18, self.target_speed * ramp) if ramp < 1.0 else self.target_speed
+            v_cmd, omega_cmd = self._lane_follow_cmd(v_des)
             self._publish_cmd(v_cmd, omega_cmd)
             return
 

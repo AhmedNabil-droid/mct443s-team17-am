@@ -50,8 +50,8 @@ def generate_launch_description():
                               description='true = run Gazebo server only (no GUI)'),
         DeclareLaunchArgument('use_ekf', default_value='false',
                               description='true = let EKF publish odom->base_footprint TF'),
-        DeclareLaunchArgument('software_gl', default_value='false',
-                              description='true = Mesa software GL (for VMware gpu_lidar)'),
+        DeclareLaunchArgument('software_gl', default_value='true',
+                              description='true = Mesa software GL (fixes VMware gpu_lidar depth bug)'),
     ]
 
     # 1) Gazebo (with GUI) -- '-r' starts the simulation immediately

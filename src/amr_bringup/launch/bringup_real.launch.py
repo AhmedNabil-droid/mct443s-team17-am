@@ -1,20 +1,15 @@
 """
-Real Hardware & Digital Twin bringup for Team 17 AMR (ESP32 micro-ROS + ESP32-CAM).
-
-Before running this, start micro-ROS agent in Terminal 1:
-  source ~/install/setup.bash
-  ros2 run micro_ros_agent micro_ros_agent udp4 --port 8888
+Real Hardware & Digital Twin bringup for Team 17 AMR (ESP32 + MPU6050 + ESP32-CAM).
 
 Examples:
   # 1) Sensors & Digital Twin check (safe: robot will NOT move autonomously)
-  ros2 launch amr_bringup bringup_real.launch.py
+  ros2 launch amr_bringup bringup_real.launch.py cam_url:=http://<ESP32_CAM_IP>:81/stream
 
-  # 2) With ESP32-CAM video stream + OpenCV lane detection debug
-  ros2 launch amr_bringup bringup_real.launch.py cam_url:=http://192.168.4.1:81/stream
+  # 2) Autonomous Task 1 on real hardware (start slow at 0.30 m/s)
+  ros2 launch amr_bringup bringup_real.launch.py task:=1 cam_url:=http://<ESP32_CAM_IP>:81/stream enable_motion:=true
 
-  # 3) Autonomous Task 1 or Task 2 on real hardware (start slow at 0.30 m/s)
-  ros2 launch amr_bringup bringup_real.launch.py task:=1 cam_url:=http://192.168.4.1:81/stream enable_motion:=true
-  ros2 launch amr_bringup bringup_real.launch.py task:=2 cam_url:=http://192.168.4.1:81/stream enable_motion:=true
+  # 3) Increase speed gradually once centered cleanly:
+  ros2 launch amr_bringup bringup_real.launch.py task:=1 cam_url:=http://<ESP32_CAM_IP>:81/stream enable_motion:=true target_speed:=0.45
 """
 import os
 
@@ -40,12 +35,15 @@ def generate_launch_description():
     target_speed = LaunchConfiguration('target_speed')
     cam_url = LaunchConfiguration('cam_url')
     rviz = LaunchConfiguration('rviz')
+    use_udp_bridge = LaunchConfiguration('use_udp_bridge')
+    esp32_ip = LaunchConfiguration('esp32_ip')
+    ticks_per_rev = LaunchConfiguration('ticks_per_rev')
 
     robot_description = ParameterValue(Command(['xacro ', xacro_file]), value_type=str)
     has_cam_url = PythonExpression(["len('", cam_url, "'.strip()) > 0"])
 
     return LaunchDescription([
-        DeclareLaunchArgument('task', default_value='2', description='1 or 2'),
+        DeclareLaunchArgument('task', default_value='1', description='1 or 2'),
         DeclareLaunchArgument('enable_motion', default_value='false',
                               description='SAFETY: keep false until sensors & teleop are verified'),
         DeclareLaunchArgument('target_speed', default_value='0.30',
@@ -54,6 +52,12 @@ def generate_launch_description():
                               description='ESP32-CAM MJPEG stream URL (e.g. http://192.168.4.1:81/stream)'),
         DeclareLaunchArgument('rviz', default_value='true',
                               description='Open RViz2 Digital Twin visualization'),
+        DeclareLaunchArgument('use_udp_bridge', default_value='true',
+                              description='true = connect to esp32_motor_driver.ino over UDP 4210'),
+        DeclareLaunchArgument('esp32_ip', default_value='255.255.255.255',
+                              description='ESP32 IP (255.255.255.255 = auto-discover on Wi-Fi)'),
+        DeclareLaunchArgument('ticks_per_rev', default_value='1496.0',
+                              description='Encoder ticks per wheel revolution'),
 
         # 1) Static TF tree from the exact same robot URDF
         Node(
@@ -68,7 +72,20 @@ def generate_launch_description():
             ],
         ),
 
-        # 2) ESP32-CAM HTTP MJPEG stream -> /camera/image_raw + /camera/camera_info
+        # 2) ESP32 Base Hardware Bridge (/cmd_vel -> UDP 4210; UDP -> /wheel/odom, /imu/data, /joint_states)
+        Node(
+            package='amr_control',
+            executable='esp32_base_node',
+            namespace='hardware',
+            output='screen',
+            parameters=[{
+                'esp32_ip': esp32_ip,
+                'ticks_per_rev': ParameterValue(ticks_per_rev, value_type=float),
+            }],
+            condition=IfCondition(use_udp_bridge),
+        ),
+
+        # 3) ESP32-CAM HTTP MJPEG stream -> /camera/image_raw + /camera/camera_info
         Node(
             package='amr_perception',
             executable='esp32_cam_node',
@@ -78,13 +95,13 @@ def generate_launch_description():
             condition=IfCondition(has_cam_url),
         ),
 
-        # 3) EKF Localization (fuses ESP32 /wheel/odom + /imu/data -> /odometry/filtered + TF)
+        # 4) EKF Localization (fuses ESP32 /wheel/odom + MPU6050 /imu/data -> /odometry/filtered + TF)
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(loc_launch),
             launch_arguments={'use_sim_time': 'false'}.items(),
         ),
 
-        # 4) Perception (same exact OpenCV + ToF nodes used in Gazebo!)
+        # 5) Perception (same exact OpenCV + ToF nodes used in Gazebo!)
         Node(
             package='amr_perception',
             executable='lane_detector_node',
@@ -100,7 +117,7 @@ def generate_launch_description():
             parameters=[{'use_sim_time': False, 'obstacle_threshold': 1.00}],
         ),
 
-        # 5) Motion Control (same exact Stanley + Task 2 State Machine!)
+        # 6) Motion Control (same exact Stanley + IMU Damping + State Machine!)
         Node(
             package='amr_control',
             executable='controller_node',
@@ -114,7 +131,7 @@ def generate_launch_description():
             }],
         ),
 
-        # 6) RViz2 Digital Twin (live EKF pose, ToF range, Lane Debug Camera)
+        # 7) RViz2 Digital Twin (live EKF pose, ToF range, Lane Debug Camera)
         Node(
             package='rviz2',
             executable='rviz2',

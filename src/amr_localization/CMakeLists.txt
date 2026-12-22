@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.8)
-project(amr_localization)
+cmake_minimum_required(VERSION 3.10)
+project(amr_localization NONE)
 
 find_package(ament_cmake REQUIRED)
 

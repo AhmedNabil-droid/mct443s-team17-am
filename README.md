@@ -56,17 +56,17 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 Optional launch arguments: `rviz:=false`, `headless:=true`, `software_gl:=true` (for VMware), `enable_motion:=false`.
 
-## Run on Real Hardware (ESP32 micro-ROS + ESP32-CAM)
+## Run on Real Hardware (ESP32 + MPU6050 + TOF400F + Hiwonder + ESP32-CAM)
 ```bash
-# Terminal 1: Start micro-ROS UDP agent (listen for ESP32 on port 8888)
-source ~/install/setup.bash
-ros2 run micro_ros_agent micro_ros_agent udp4 --port 8888
+# Flash firmware to ESP32 / ESP32-CAM (using arduino-cli helper):
+./flash_esp32.sh
 
-# Terminal 2: Digital Twin + Sensors check (safe: enable_motion:=false)
-cd ~/autonomous_project && source install/setup.bash
-ros2 launch amr_bringup bringup_real.launch.py cam_url:=http://<ESP32_CAM_IP>:81/stream
+# Interactive Hardware Runner (press 1 = Task 1, 2 = Task 2, 3 = Sensors Check):
+./run_real.sh
 
-# Autonomous run (start slow at 0.30 m/s once sensors & teleop are verified):
-ros2 launch amr_bringup bringup_real.launch.py task:=1 cam_url:=http://<ESP32_CAM_IP>:81/stream enable_motion:=true
-ros2 launch amr_bringup bringup_real.launch.py task:=2 cam_url:=http://<ESP32_CAM_IP>:81/stream enable_motion:=true
+# Or launch directly:
+source install/setup.bash
+ros2 launch amr_bringup bringup_real.launch.py task:=1 cam_url:=http://<ESP32_CAM_IP>:81/stream enable_motion:=true target_speed:=0.30
+ros2 launch amr_bringup bringup_real.launch.py task:=2 cam_url:=http://<ESP32_CAM_IP>:81/stream enable_motion:=true target_speed:=0.30
 ```
+*(Note: `bringup_real.launch.py` automatically starts `esp32_base_node` over UDP port `4210`; pass `use_udp_bridge:=false` if switching to `micro-ROS`.)*

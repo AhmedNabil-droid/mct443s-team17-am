@@ -19,6 +19,7 @@ setup(
     entry_points={
         'console_scripts': [
             'controller_node = amr_control.controller_node:main',
+            'esp32_base_node = amr_control.esp32_base_node:main',
         ],
     },
 )

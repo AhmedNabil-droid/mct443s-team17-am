@@ -1,11 +1,11 @@
-"""Launches robot_localization ekf_node fusing /wheel/odom + /imu/data."""
+"""Launches robot_localization ekf_node (LifecycleNode with autostart) fusing /wheel/odom + /imu/data."""
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch_ros.actions import LifecycleNode
 
 
 def generate_launch_description():
@@ -15,12 +15,13 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
-        Node(
+        LifecycleNode(
             package='robot_localization',
             executable='ekf_node',
             name='ekf_filter_node',
             namespace='localization',
             output='screen',
+            autostart=True,
             parameters=[ekf_config, {'use_sim_time': use_sim_time}],
             remappings=[('odometry/filtered', '/odometry/filtered')],
         ),
