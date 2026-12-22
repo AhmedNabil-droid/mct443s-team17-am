@@ -42,8 +42,8 @@ class ControllerNode(Node):
 
         self.declare_parameter('enable_motion', False)
         self.declare_parameter('task', 2)  # 1 = Lane Following, 2 = Obstacle Avoidance
-        self.declare_parameter('target_speed', 0.55)
-        self.declare_parameter('switch_speed', 0.38)
+        self.declare_parameter('target_speed', 0.65)
+        self.declare_parameter('switch_speed', 0.45)
         self.declare_parameter('ramp_time_sec', 0.8)
         self.declare_parameter('track_length', 10.20)
         self.declare_parameter('lane_width', 0.40)
@@ -147,12 +147,15 @@ class ControllerNode(Node):
             else:
                 v_cmd = target_v
         else:
-            # Fallback heading hold using EKF + IMU until camera re-acquires tape
+            # Fallback heading hold using EKF + IMU (keep speed near finish line if aligned)
             omega = (
                 self.k_heading * normalize_angle(0.0 - self.current_yaw)
                 - self.k_yaw_rate * self.imu_wz
             )
-            v_cmd = min(target_v, 0.25)
+            if self.current_x >= 9.5 and abs(self.current_yaw) < 0.08:
+                v_cmd = target_v
+            else:
+                v_cmd = min(target_v, 0.25)
 
         return v_cmd, clamp(omega, -self.max_angular, self.max_angular)
 
@@ -206,12 +209,14 @@ class ControllerNode(Node):
             )
             return
 
+        # Smooth takeoff speed ramp (prevents rear-wheel slip on start for both Task 1 & Task 2)
+        elapsed_run = (now_ns - self.start_time_ns) / 1e9
+        ramp = min(1.0, elapsed_run / self.ramp_time_sec) if self.ramp_time_sec > 0.0 else 1.0
+        v_cruise = max(0.20, self.target_speed * ramp) if ramp < 1.0 else self.target_speed
+
         # ---------------- Task 1: Single-Lane Following ----------------
         if self.task == 1:
-            elapsed_run = (now_ns - self.start_time_ns) / 1e9
-            ramp = min(1.0, elapsed_run / self.ramp_time_sec) if self.ramp_time_sec > 0.0 else 1.0
-            v_des = max(0.18, self.target_speed * ramp) if ramp < 1.0 else self.target_speed
-            v_cmd, omega_cmd = self._lane_follow_cmd(v_des)
+            v_cmd, omega_cmd = self._lane_follow_cmd(v_cruise)
             self._publish_cmd(v_cmd, omega_cmd)
             return
 
@@ -228,7 +233,7 @@ class ControllerNode(Node):
                 )
                 v_cmd, omega_cmd = self._lane_switch_cmd(self.y_target)
             else:
-                v_cmd, omega_cmd = self._lane_follow_cmd(self.target_speed)
+                v_cmd, omega_cmd = self._lane_follow_cmd(v_cruise)
 
         elif self.state == 'SWITCH_TO_LEFT':
             dy = abs(self.y_target - self.current_y)
@@ -241,7 +246,7 @@ class ControllerNode(Node):
                 self.get_logger().info(
                     f'Entered LEFT lane at x={self.current_x:.2f} m, y={self.current_y:+.2f} m'
                 )
-                v_cmd, omega_cmd = self._lane_follow_cmd(self.target_speed)
+                v_cmd, omega_cmd = self._lane_follow_cmd(v_cruise)
             else:
                 v_cmd, omega_cmd = self._lane_switch_cmd(self.y_target)
 
@@ -255,7 +260,7 @@ class ControllerNode(Node):
                 )
                 v_cmd, omega_cmd = self._lane_switch_cmd(self.y_target)
             else:
-                v_cmd, omega_cmd = self._lane_follow_cmd(self.target_speed)
+                v_cmd, omega_cmd = self._lane_follow_cmd(v_cruise)
 
         elif self.state == 'SWITCH_TO_RIGHT':
             dy = abs(self.y_target - self.current_y)
@@ -268,12 +273,12 @@ class ControllerNode(Node):
                 self.get_logger().info(
                     f'Returned to RIGHT lane at x={self.current_x:.2f} m, y={self.current_y:+.2f} m'
                 )
-                v_cmd, omega_cmd = self._lane_follow_cmd(self.target_speed)
+                v_cmd, omega_cmd = self._lane_follow_cmd(v_cruise)
             else:
                 v_cmd, omega_cmd = self._lane_switch_cmd(self.y_target)
 
         else:  # LANE_FOLLOW_FINAL
-            v_cmd, omega_cmd = self._lane_follow_cmd(self.target_speed)
+            v_cmd, omega_cmd = self._lane_follow_cmd(v_cruise)
 
         self._publish_cmd(v_cmd, omega_cmd)
 

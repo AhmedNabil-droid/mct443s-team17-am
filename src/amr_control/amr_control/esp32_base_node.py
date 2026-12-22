@@ -35,7 +35,7 @@ class Esp32BaseNode(Node):
         self.declare_parameter('wheel_separation', 0.244)     # m (244 mm track)
         self.declare_parameter('ticks_per_rev', 1496.0)       # 11 PPR * 4 * 34 gearbox
         self.declare_parameter('hiwonder_tick_period', 0.01)  # Hiwonder fixed-speed = pulses/10ms
-        self.declare_parameter('max_hiwonder_speed', 45)      # safety clamp (max 50)
+        self.declare_parameter('max_hiwonder_speed', 50)      # Hiwonder driver limit [-50..50]
         self.declare_parameter('cmd_timeout_sec', 0.5)
 
         self.esp32_ip = str(self.get_parameter('esp32_ip').value).strip()

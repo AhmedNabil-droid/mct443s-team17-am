@@ -22,7 +22,7 @@ source "$WS_DIR/install/setup.bash"
 
 CHOICE="${1:-}"
 CAM_IP="${2:-}"
-SPEED="${3:-0.30}"
+SPEED="${3:-}"
 
 if [ -z "$CHOICE" ]; then
   echo "===================================================="
@@ -38,6 +38,11 @@ fi
 if [ -z "$CAM_IP" ]; then
   read -rp "Enter ESP32-CAM IP (e.g. 192.168.137.50, or blank to skip): " CAM_IP
 fi
+
+if [ -z "$SPEED" ] && [ "$CHOICE" != "3" ]; then
+  read -rp "Target speed [m/s] (Enter for 0.30 safe start, or 0.45..0.65 for fast): " SPEED
+fi
+SPEED="${SPEED:-0.30}"
 
 CAM_URL=""
 if [ -n "$CAM_IP" ]; then
