@@ -39,6 +39,7 @@ class LaneDetectorNode(Node):
         self.declare_parameter('black_threshold', 95)      # max RGB intensity for black tape
         self.declare_parameter('lookahead_x', 0.20)        # m ahead of axle for e_y evaluation
         self.declare_parameter('publish_debug', True)
+        self.declare_parameter('require_both_lines', False)
 
         self.cam_h = float(self.get_parameter('camera_height').value)
         self.cam_pitch = float(self.get_parameter('camera_pitch').value)
@@ -48,6 +49,7 @@ class LaneDetectorNode(Node):
         self.black_thresh = int(self.get_parameter('black_threshold').value)
         self.lookahead_x = float(self.get_parameter('lookahead_x').value)
         self.publish_debug = bool(self.get_parameter('publish_debug').value)
+        self.require_both_lines = bool(self.get_parameter('require_both_lines').value)
 
         self.sin_p = math.sin(self.cam_pitch)
         self.cos_p = math.cos(self.cam_pitch)
@@ -231,7 +233,7 @@ class LaneDetectorNode(Node):
             valid = 1.0
             self.last_valid_ey = e_y
             self.last_valid_epsi = e_psi
-        elif len(single_pts) >= 4:
+        elif (not self.require_both_lines) and len(single_pts) >= 4:
             # Fallback if only one lane boundary is inside the camera FOV
             pts_arr = np.asarray([(p[0], p[1]) for p in single_pts], dtype=np.float64)
             left_pts = pts_arr[pts_arr[:, 1] >= 0.0]
