@@ -20,6 +20,7 @@ setup(
         'console_scripts': [
             'lane_detector_node = amr_perception.lane_detector_node:main',
             'obstacle_detector_node = amr_perception.obstacle_detector_node:main',
+            'esp32_cam_node = amr_perception.esp32_cam_node:main',
         ],
     },
 )
