@@ -38,22 +38,49 @@ def generate_launch_description():
     task = LaunchConfiguration('task')
     enable_motion = LaunchConfiguration('enable_motion')
     target_speed = LaunchConfiguration('target_speed')
+    track_length = LaunchConfiguration('track_length')
+    stop_on_lane_lost = LaunchConfiguration('stop_on_lane_lost')
     cam_url = LaunchConfiguration('cam_url')
+    gui = LaunchConfiguration('gui')
     rviz = LaunchConfiguration('rviz')
+    ticks_per_rev = LaunchConfiguration('ticks_per_rev')
+    black_threshold = LaunchConfiguration('black_threshold')
+    contrast_thresh = LaunchConfiguration('contrast_thresh')
+    roi_top_ratio = LaunchConfiguration('roi_top_ratio')
+    camera_height = LaunchConfiguration('camera_height')
+    camera_pitch = LaunchConfiguration('camera_pitch')
 
     robot_description = ParameterValue(Command(['xacro ', xacro_file]), value_type=str)
     has_cam_url = PythonExpression(["len('", cam_url, "'.strip()) > 0"])
 
     return LaunchDescription([
-        DeclareLaunchArgument('task', default_value='2', description='1 or 2'),
+        DeclareLaunchArgument('task', default_value='1', description='1 or 2'),
         DeclareLaunchArgument('enable_motion', default_value='false',
                               description='SAFETY: keep false until sensors & teleop are verified'),
-        DeclareLaunchArgument('target_speed', default_value='0.30',
+        DeclareLaunchArgument('target_speed', default_value='0.25',
                               description='Cruise speed [m/s] (start slow on real hardware)'),
+        DeclareLaunchArgument('track_length', default_value='0.0',
+                              description='Finish-line distance [m] (0.0 = drive any track length and stop when black lines end)'),
+        DeclareLaunchArgument('stop_on_lane_lost', default_value='true',
+                              description='SAFETY: immediately stop if no black lane lines are visible'),
         DeclareLaunchArgument('cam_url', default_value='',
-                              description='ESP32-CAM MJPEG stream URL (e.g. http://192.168.4.1:81/stream)'),
-        DeclareLaunchArgument('rviz', default_value='true',
-                              description='Open RViz2 Digital Twin visualization'),
+                              description='ESP32-CAM MJPEG stream URL (e.g. http://10.119.241.184:81/stream)'),
+        DeclareLaunchArgument('gui', default_value='true',
+                              description='Open Task 1 Start/Stop Control Window with live camera & telemetry'),
+        DeclareLaunchArgument('rviz', default_value='false',
+                              description='Open RViz2 Digital Twin (keep false during real runs to save CPU)'),
+        DeclareLaunchArgument('ticks_per_rev', default_value='1496.0',
+                              description='Wheel encoder ticks per full wheel revolution'),
+        DeclareLaunchArgument('black_threshold', default_value='145',
+                              description='Max grayscale intensity [0..255] for black tape'),
+        DeclareLaunchArgument('contrast_thresh', default_value='22',
+                              description='Min local floor-minus-tape contrast [0..255]'),
+        DeclareLaunchArgument('roi_top_ratio', default_value='0.55',
+                              description='Top of floor ROI [0.0..0.8] (ignores horizon/people)'),
+        DeclareLaunchArgument('camera_height', default_value='0.230',
+                              description='Camera height above ground [m]'),
+        DeclareLaunchArgument('camera_pitch', default_value='0.55',
+                              description='Camera downward tilt angle [rad]'),
 
         # 1) Static TF tree from the exact same robot URDF
         Node(
@@ -78,19 +105,40 @@ def generate_launch_description():
             condition=IfCondition(has_cam_url),
         ),
 
+        # 2b) ESP32 /wheel/ticks -> /wheel/odom + /joint_states (for EKF & RViz wheels)
+        Node(
+            package='amr_localization',
+            executable='wheel_odom_node.py',
+            namespace='localization',
+            output='screen',
+            parameters=[{
+                'use_sim_time': False,
+                'ticks_per_rev': ParameterValue(ticks_per_rev, value_type=float),
+            }],
+        ),
+
         # 3) EKF Localization (fuses ESP32 /wheel/odom + /imu/data -> /odometry/filtered + TF)
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(loc_launch),
             launch_arguments={'use_sim_time': 'false'}.items(),
         ),
 
-        # 4) Perception (same exact OpenCV + ToF nodes used in Gazebo!)
+        # 4) Perception (Adaptive Contrast + HoughLinesP for real shiny floors / any pitch!)
         Node(
             package='amr_perception',
             executable='lane_detector_node',
             namespace='perception',
             output='screen',
-            parameters=[{'use_sim_time': False}],
+            parameters=[{
+                'use_sim_time': False,
+                'detection_mode': 'adaptive',
+                'contrast_thresh': ParameterValue(contrast_thresh, value_type=int),
+                'max_tape_gray': ParameterValue(black_threshold, value_type=int),
+                'roi_top_ratio': ParameterValue(roi_top_ratio, value_type=float),
+                'black_threshold': ParameterValue(black_threshold, value_type=int),
+                'camera_height': ParameterValue(camera_height, value_type=float),
+                'camera_pitch': ParameterValue(camera_pitch, value_type=float),
+            }],
         ),
         Node(
             package='amr_perception',
@@ -100,7 +148,7 @@ def generate_launch_description():
             parameters=[{'use_sim_time': False, 'obstacle_threshold': 1.00}],
         ),
 
-        # 5) Motion Control (same exact Stanley + Task 2 State Machine!)
+        # 5) Motion Control (Real-hardware critically damped anti-zigzag tuning!)
         Node(
             package='amr_control',
             executable='controller_node',
@@ -111,7 +159,38 @@ def generate_launch_description():
                 'task': ParameterValue(task, value_type=int),
                 'enable_motion': ParameterValue(enable_motion, value_type=bool),
                 'target_speed': ParameterValue(target_speed, value_type=float),
+                'track_length': ParameterValue(track_length, value_type=float),
+                'stop_on_lane_lost': ParameterValue(stop_on_lane_lost, value_type=bool),
+                'k_stanley': 0.70,
+                'k_heading': 0.55,
+                'k_yaw_rate': 0.28,
+                'k_d_lat': 0.18,
+                'ey_deadband': 0.012,
+                'max_angular': 0.55,
+                'max_omega_step': 0.10,
+                'switch_speed': 0.22,
+                'k_lat_switch': 1.4,
+                'k_yaw_switch': 1.8,
+                'max_switch_yaw': 0.60,
+                'max_angular_switch': 0.85,
+                'switch_timeout_sec': 4.0,
+                'switch_cooldown_sec': 0.5,
             }],
+        ),
+
+        # 5b) Lightweight Control Window (START / STOP + live camera, ToF, IMU, telemetry)
+        Node(
+            package='amr_control',
+            executable='task1_gui',
+            namespace='control',
+            output='screen',
+            parameters=[{
+                'use_sim_time': False,
+                'task': ParameterValue(task, value_type=int),
+                'target_speed': ParameterValue(target_speed, value_type=float),
+                'track_length': ParameterValue(track_length, value_type=float),
+            }],
+            condition=IfCondition(gui),
         ),
 
         # 6) RViz2 Digital Twin (live EKF pose, ToF range, Lane Debug Camera)

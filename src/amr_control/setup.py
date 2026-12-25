@@ -19,6 +19,7 @@ setup(
     entry_points={
         'console_scripts': [
             'controller_node = amr_control.controller_node:main',
+            'task1_gui = amr_control.task1_gui_node:main',
         ],
     },
 )

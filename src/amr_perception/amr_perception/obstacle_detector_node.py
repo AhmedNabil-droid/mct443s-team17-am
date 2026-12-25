@@ -8,6 +8,7 @@ import math
 
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Range
 from std_msgs.msg import Bool
 
@@ -28,7 +29,7 @@ class ObstacleDetectorNode(Node):
         self._detected = False
 
         self.pub = self.create_publisher(Bool, '/obstacle/detected', 10)
-        self.sub = self.create_subscription(Range, '/tof/range', self.range_cb, 10)
+        self.sub = self.create_subscription(Range, '/tof/range', self.range_cb, qos_profile_sensor_data)
         self.get_logger().info(
             f'obstacle_detector_node ready (threshold={self.threshold:.2f} m, '
             f'debounce={self.debounce_count})'

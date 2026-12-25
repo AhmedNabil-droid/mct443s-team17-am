@@ -24,34 +24,42 @@ The ESP32 uses **two separate hardware I2C buses** so the motor driver never int
 
 ---
 
-## 2. ESP32-CAM (`esp32_cam_stream/esp32_cam_stream.ino`)
-1. Open `firmware/esp32_cam_stream/esp32_cam_stream.ino` in Arduino IDE (`Board: AI Thinker ESP32-CAM`).
-2. Set `WIFI_SSID` and `WIFI_PASS` to your shared Hotspot/Router credentials and upload.
-3. Power from **5V + GND** (regulated 5V >= 1A, e.g. Buck Converter; leave `IO0` unconnected).
-4. Note the printed stream URL: `http://<ESP32_CAM_IP>:81/stream`.
+## 2. Firmware Sketches Included
+- **`firmware/esp32_amr_microros/esp32_amr_microros.ino` (Unified Main ESP32 — Recommended for Task 1):**
+  Combines MPU6050 IMU (`/imu/data`, 50 Hz, `Wire` GPIO 21/22), Hiwonder encoders (`/wheel/ticks`, 25 Hz, `Wire1` GPIO 16/17), and `/cmd_vel` differential-drive motor control with 0.6 s safety watchdog and non-blocking Wi-Fi UDP micro-ROS transport.
+- **`firmware/esp32_imu_microros/esp32_imu_microros.ino` (Standalone IMU Test):**
+  Minimal MPU6050 micro-ROS publisher (`/imu/data` at 50 Hz) for isolated IMU & EKF verification.
+- **`firmware/esp32_cam_stream/esp32_cam_stream.ino` (AI-Thinker ESP32-CAM):**
+  Open in Arduino IDE (`Board: AI Thinker ESP32-CAM`), set `WIFI_SSID` / `WIFI_PASS` to your shared hotspot, upload, power from regulated `5V >= 1A` (leave `IO0` disconnected), and note the printed stream URL `http://<ESP32_CAM_IP>:81/stream`. Close any browser tabs viewing the stream before starting ROS 2 (`esp32_cam_node`).
 
 ---
 
-## 3. Running with ROS 2 (`bringup_real.launch.py`)
+## 3. Running Task 1 on Real Hardware (`run_real_task1.sh` / `bringup_real.launch.py`)
 
 ```bash
-# Terminal 1: Start micro-ROS agent for the main ESP32 (UDP port 8888)
-source ~/install/setup.bash
-ros2 run micro_ros_agent micro_ros_agent udp4 --port 8888
+# One-command interactive runner (auto-starts micro_ros_agent + pre-flight checks):
+cd ~/autonomous_project
+./run_real_task1.sh
 
-# Terminal 2: Launch full ROS 2 real-hardware stack (Camera + Perception + EKF + Control + RViz)
+# Or launch manually:
+# Terminal 1: Start micro-ROS agent for the main ESP32 (UDP port 8888)
+source ~/microros_ws/install/local_setup.bash
+ros2 run micro_ros_agent micro_ros_agent udp4 --port 8888 -v4
+
+# Terminal 2: Launch full ROS 2 real-hardware stack (Camera + Perception + Wheel Odom + EKF + Control)
 cd ~/autonomous_project && source install/setup.bash
 ros2 launch amr_bringup bringup_real.launch.py \
   cam_url:=http://<ESP32_CAM_IP>:81/stream \
   task:=1 \
+  rviz:=false \
   enable_motion:=false
 ```
-> Keep `enable_motion:=false` for sensor verification; pass `enable_motion:=true target_speed:=0.30` for autonomous driving.
+> Keep `enable_motion:=false` for sensor & lane verification; pass `enable_motion:=true target_speed:=0.25` for autonomous driving.
 
-### ROS 2 Topics Expected from Main ESP32 (`micro-ROS`)
+### ROS 2 Topics Contract (Main ESP32 `micro-ROS` <-> Laptop)
 | Topic | Type | Direction |
 |---|---|---|
-| `/cmd_vel` | `geometry_msgs/Twist` | Laptop -> ESP32 |
-| `/wheel/odom` | `nav_msgs/Odometry` | ESP32 -> Laptop (`frame_id: odom`, `child_frame_id: base_footprint`) |
-| `/imu/data` | `sensor_msgs/Imu` | ESP32 -> Laptop (`frame_id: imu_link`) |
-| `/tof/range` | `sensor_msgs/Range` | ESP32 -> Laptop (`frame_id: tof_link`) |
+| `/cmd_vel` | `geometry_msgs/Twist` | Laptop -> ESP32 (`BEST_EFFORT`) |
+| `/wheel/ticks` | `geometry_msgs/Vector3` | ESP32 -> Laptop (`x=L_ticks, y=R_ticks, z=Bat_V`, 25 Hz) -> `wheel_odom_node` -> `/wheel/odom` + `/joint_states` |
+| `/imu/data` | `sensor_msgs/Imu` | ESP32 -> Laptop (`frame_id: imu_link`, 50 Hz, `BEST_EFFORT`) |
+| `/tof/range` | `sensor_msgs/Range` | ESP32 -> Laptop (`frame_id: tof_link`, Task 2) |
