@@ -70,3 +70,6 @@ ros2 launch amr_bringup bringup_real.launch.py cam_url:=http://<ESP32_CAM_IP>:81
 ros2 launch amr_bringup bringup_real.launch.py task:=1 cam_url:=http://<ESP32_CAM_IP>:81/stream enable_motion:=true
 ros2 launch amr_bringup bringup_real.launch.py task:=2 cam_url:=http://<ESP32_CAM_IP>:81/stream enable_motion:=true
 ```
+
+## MATLAB / Simulink & Simscape Simulation
+All MATLAB scripts, Simulink models (`amr_closed_loop_sim.slx`), 3D Simscape Multibody files (`amr_simscape_robot.slx`), CAD STEP parts, and simulation result plots are organized in [`matlab/`](matlab/README.md).

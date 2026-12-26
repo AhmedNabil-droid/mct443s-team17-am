@@ -12,3 +12,8 @@ __pycache__/
 *.swp
 *~
 .DS_Store
+
+# MATLAB / Simulink build cache
+slprj/
+*.slxc
+*.autosave
