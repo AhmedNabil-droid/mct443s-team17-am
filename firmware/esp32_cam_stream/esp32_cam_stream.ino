@@ -213,8 +213,8 @@ void setup() {
   // Tune OV2640 sensor for sharp black electrical tape on shiny indoor floors
   sensor_t* s = esp_camera_sensor_get();
   if (s != NULL) {
-    s->set_contrast(s, 1);       // Boost tape-vs-floor contrast
-    s->set_ae_level(s, -1);      // Reduce ceiling light / window glare washout
+    s->set_contrast(s, 2);       // Boost tape-vs-floor contrast
+    s->set_ae_level(s, -2);      // Reduce ceiling light / window glare washout
     s->set_lenc(s, 1);           // Lens shading correction
     s->set_gain_ctrl(s, 1);
     s->set_exposure_ctrl(s, 1);

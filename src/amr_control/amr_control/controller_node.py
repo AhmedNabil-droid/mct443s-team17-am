@@ -48,7 +48,7 @@ class ControllerNode(Node):
         self.declare_parameter('track_length', 10.00)  # <= 0.0 means unlimited (stop when lane ends)
         self.declare_parameter('lane_width', 0.40)
         self.declare_parameter('stop_on_lane_lost', False)
-        self.declare_parameter('lane_lost_timeout_sec', 0.35)
+        self.declare_parameter('lane_lost_timeout_sec', 2.50)
 
         # Lateral / Stanley + IMU gains
         self.declare_parameter('k_stanley', 1.6)
@@ -289,9 +289,11 @@ class ControllerNode(Node):
                 <= int((self.lane_lost_timeout_sec + extra_grace) * 1e9)
             )
             if within_brief_grace:
-                omega = -self.k_yaw_rate * self.imu_wz
-                v_cmd = min(target_v, 0.15)
-                self.status_text = 'LANE FLICKER (SLOW)'
+                # Hold straight using IMU/EKF heading so robot stays centered during brief camera/Wi-Fi drops
+                yaw_err = normalize_angle(self.run_start_yaw - self.current_yaw) if self.imu_healthy else 0.0
+                omega = clamp(self.k_heading * yaw_err - self.k_yaw_rate * self.imu_wz, -0.45, 0.45)
+                v_cmd = min(target_v, 0.22)
+                self.status_text = 'CAM FLICKER (IMU HOLD)'
             else:
                 self.enable_motion = False
                 self.status_text = 'STOPPED: NO LANE'
